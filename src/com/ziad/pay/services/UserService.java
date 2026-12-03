@@ -2,16 +2,13 @@ package com.ziad.pay.services;
 
 import com.ziad.pay.executer.DatabaseRun;
 import com.ziad.pay.model.User;
-import com.ziad.pay.model.Wallet;
 
 public class UserService {
     private final User user;
-    private final Wallet wallet;
     
 
-    public UserService(User user, Wallet wallet) {
+    public UserService(User user) {
         this.user = user;
-        this.wallet = wallet;
     }
   
 
@@ -69,18 +66,6 @@ public class UserService {
         }
         return deleted;
     }
-//------------------------------------------------
-    public void linkWallet(int userId, String walletName, double initialBalance) {
-        if (walletName == null || walletName.isBlank() || initialBalance < 0) {
-            System.err.println("Invalid wallet name or negative balance.");
-        }
-
-        User user = DatabaseRun.userfindBy(0,userId);
-        if (user == null) {
-            System.err.println("Cannot link wallet: User not found with id: " + userId);
-        }
-       
-        	//wallet.connectToUser(); initialize
-       
+ 
     }
-}
+

@@ -103,7 +103,7 @@ import com.ziad.pay.model.Wallet;
 	        }
 	    }
 	    //------------------------------------------
-       public static void insertWAllet(Wallet wallet) {
+       public static void insertWallet(Wallet wallet) {
 	        String sql = "INSERT INTO wallets(wallet_name, user, balance) VALUES(?, ?, ?)";
     	   try(Connection conn = getConnection();
   	             PreparedStatement pstmt = conn.prepareStatement(sql)){
@@ -409,7 +409,7 @@ import com.ziad.pay.model.Wallet;
 	        }
 	    
 	    //---------------------------------------------------------- 
-	        // 0 -> id (int), 1 -> user_id (int), 2 -> wallet_name (String)
+	        // 0 -> id (int), 1 -> user_id (int), 2 -> wallet_name (String), 3 -> Balance (double)
 	        public static Wallet walletfindBy(int fieldIndex, Object value) {
 	            if (value == null) {
 	                return null;
@@ -425,6 +425,9 @@ import com.ziad.pay.model.Wallet;
 	                    break;
 	                case 2:
 	                    column = "wallet_name";
+	                    break;
+	                case 3:
+	                    column = "balance";
 	                    break;
 	                default:
 	                    throw new IllegalArgumentException("Unsupported Wallet search index: " + fieldIndex);
@@ -517,7 +520,7 @@ import com.ziad.pay.model.Wallet;
 	        //-------------------------------------------------
 
 	                // 0 -> id (int), 1 -> user_id (int), 2 -> type (String), 3 -> seen (boolean)
-	                public static Notification findBy(int fieldIndex, Object value) {
+	                public static Notification notificatonfindBy(int fieldIndex, Object value) {
 	                    if (value == null) {
 	                        return null;
 	                    }
