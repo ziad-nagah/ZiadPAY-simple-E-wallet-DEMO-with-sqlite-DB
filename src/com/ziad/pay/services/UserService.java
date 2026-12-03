@@ -79,9 +79,8 @@ public class UserService {
         if (user == null) {
             System.err.println("Cannot link wallet: User not found with id: " + userId);
         }
-        
-
-        Wallet wallet = new Wallet(walletName.trim(), userId, initialBalance);
-        //wallet add
+       
+        	//wallet.connectToUser(); initialize
+       
     }
 }
