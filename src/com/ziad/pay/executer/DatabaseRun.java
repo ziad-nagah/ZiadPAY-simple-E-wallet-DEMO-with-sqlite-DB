@@ -1,10 +1,12 @@
 package com.ziad.pay.executer;
 	import java.sql.Connection;
-	import java.sql.DriverManager;
-	import java.sql.PreparedStatement;
-	import java.sql.ResultSet;
-	import java.sql.SQLException;
-	import java.sql.Statement;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.ziad.pay.model.Notification;
 import com.ziad.pay.model.Transaction;
@@ -49,6 +51,7 @@ import com.ziad.pay.model.Wallet;
 		                type TEXT NOT NULL,
 		                from INTEGER NOT NULL,
 		                to INTEGER NOT NULL,
+		                status TEXT,
 		                FOREIGN KEY (from) REFERENCES users(id),
 		                FOREIGN KEY (to) REFERENCES users(id)
 		            );
@@ -59,7 +62,8 @@ import com.ziad.pay.model.Wallet;
 		                type TEXT NOT NULL,
 		                user_id INTEGER,
 		                msg TEXT  NOT NULL,
-		                seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1))
+		                title TEXT,
+		                seen INTEGER NOT NULL DEFAULT 0 CHECK (seen IN (0, 1)),
 		                FOREIGN KEY (user_id) REFERENCES users(id)
 		            );
 		        """;
@@ -121,13 +125,14 @@ import com.ziad.pay.model.Wallet;
        }
        //----------------------------------------
        public static void insertTransaction(Transaction transaction) {
-    	   String sql = "INSERT INTO transactions(amount, type, from, to) VALUES(?, ?, ?, ?)";
+    	   String sql = "INSERT INTO transactions(amount, type, from, to, status) VALUES(?, ?, ?, ?, ?)";
 	   try(Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)){
   		        pstmt.setDouble(1, transaction.getAmount());
 	            pstmt.setString(2, transaction.getType());
 	            pstmt.setInt(3, transaction.getFrom());
 	            pstmt.setInt(4, transaction.getTo());
+	            pstmt.setString(5, transaction.getStatus());
 	            pstmt.executeUpdate();
 	            
 	            System.out.println("transaction added: ");
@@ -139,13 +144,14 @@ import com.ziad.pay.model.Wallet;
 	   }
      //----------------------------------------
        public static void insertNotification(Notification notifacation) {
-    	   String sql = "INSERT INTO transactions(type, user_id, msg, seen) VALUES(?, ?, ?, ?)";
+    	   String sql = "INSERT INTO notifications(type, user_id, msg, seen, title) VALUES(?, ?, ?, ?, ?)";
 	   try(Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)){
   		        pstmt.setString(1, notifacation.getType());
 	            pstmt.setInt(2, notifacation.getUser());
 	            pstmt.setString(3, notifacation.getMsg());
 	            pstmt.setBoolean(4, notifacation.isSeen());
+	            pstmt.setString(5, notifacation.getTitle());
 	            pstmt.executeUpdate();
 	            
 	            System.out.println("transaction added: ");
@@ -520,9 +526,10 @@ import com.ziad.pay.model.Wallet;
 	        //-------------------------------------------------
 
 	                // 0 -> id (int), 1 -> user_id (int), 2 -> type (String), 3 -> seen (boolean)
-	                public static Notification notificatonfindBy(int fieldIndex, Object value) {
+	                public static List<Notification> notificatonfindBy(int fieldIndex, Object value) {
+	                    List<Notification> results = new ArrayList<>();
 	                    if (value == null) {
-	                        return null;
+	                        return results;
 	                    }
 
 	                    String column;
@@ -560,14 +567,14 @@ import com.ziad.pay.model.Wallet;
 	                        }
 
 	                        try (ResultSet rs = pstmt.executeQuery()) {
-	                            if (rs.next()) {
-	                                return new Notification(
+	                            while (rs.next()) {
+	                                results.add(new Notification(
 	                                    rs.getInt("id"),
 	                                    rs.getString("type"),
 	                                    rs.getInt("user_id"),
 	                                    rs.getString("message"),
 	                                    rs.getBoolean("seen")
-	                                );
+	                                ));
 	                            }
 	                        }
 
@@ -575,7 +582,7 @@ import com.ziad.pay.model.Wallet;
 	                        System.err.println("Error in NotificationDAO.findBy (index=" + fieldIndex + "): " + e.getMessage());
 	                    }
 
-	                    return null;
+	                    return results;
 	                }
 	                //--------------------------------------------------
 	                public static boolean  userupdateBy(int id, int fieldIndex, Object newValue) {
@@ -706,6 +713,66 @@ import com.ziad.pay.model.Wallet;
 
 	                    } catch (SQLException | NumberFormatException e) {
 	                        System.err.println("Error in TransactionDAO.updateBy (id=" + id + ", index=" + fieldIndex + "): " + e.getMessage());
+	                        return false;
+	                    }
+	                }
+	                //------------------------------------------------
+	                public static boolean notificationUpdateBy(int id, int fieldIndex, Object newValue) {
+	                    if (newValue == null) {
+	                        return false;
+	                    }
+
+	                    String column;
+	                    switch (fieldIndex) {
+	                        case 0:
+	                            column = "title";
+	                            break;
+	                        case 1:
+	                            column = "message";
+	                            break;
+	                        case 2:
+	                            column = "is_seen";
+	                            break;
+	                        case 3:
+	                            column = "user_id";
+	                            break;
+	                        default:
+	                            throw new IllegalArgumentException("Unsupported Notification update index: " + fieldIndex);
+	                    }
+
+	                    String sql = "UPDATE notifications SET " + column + " = ? WHERE id = ?";
+
+	                    try (Connection conn = getConnection();
+	                         PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+	                        if (fieldIndex == 2) {
+	                            boolean seen;
+	                            if (newValue instanceof Boolean) {
+	                                seen = (Boolean) newValue;
+	                            } else if (newValue instanceof Number) {
+	                                seen = ((Number) newValue).intValue() != 0;
+	                            } else {
+	                                String val = newValue.toString().trim().toLowerCase();
+	                                if ("true".equals(val) || "1".equals(val)) {
+	                                    seen = true;
+	                                } else if ("false".equals(val) || "0".equals(val)) {
+	                                    seen = false;
+	                                } else {
+	                                    throw new IllegalArgumentException("Invalid boolean value for is_seen: " + newValue);
+	                                }
+	                            }
+	                            pstmt.setBoolean(1, seen);
+	                        } else if (fieldIndex == 3) {
+	                            pstmt.setInt(1, Integer.parseInt(newValue.toString().trim()));
+	                        } else {
+	                            pstmt.setString(1, newValue.toString().trim());
+	                        }
+
+	                        pstmt.setInt(2, id);
+	                        return pstmt.executeUpdate() > 0;
+
+	                    } catch (SQLException | IllegalArgumentException e) {
+	                        System.err.println("Error in NotificationDAO.updateBy (id=" + id + ", index=" + fieldIndex + "): " + e.getMessage());
 	                        return false;
 	                    }
 	                }

@@ -5,6 +5,7 @@ public class Notification {
     private String type;
     private int user;
     private String msg;
+    private String title;
     private boolean seen;
 
     public Notification() {
@@ -57,6 +58,14 @@ public class Notification {
         this.msg = msg;
     }
 
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
     public boolean isSeen() {
         return seen;
     }
@@ -68,7 +77,8 @@ public class Notification {
     @Override
     public String toString() {
         return "Notification ID("+ id +"){" +
-                 
+
+                 ", title='" + title + '\'' +
                 ", type='" + type + '\'' +
                 ", user=" + user +
                 ", msg='" + msg + '\'' +

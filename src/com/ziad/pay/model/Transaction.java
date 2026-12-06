@@ -6,6 +6,7 @@ public class Transaction {
     private String type;
     private int from;
     private int to;
+    private String status;
 
     public Transaction() {
     }
@@ -63,6 +64,14 @@ public class Transaction {
 
     public void setTo(int to) {
         this.to = to;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     @Override
