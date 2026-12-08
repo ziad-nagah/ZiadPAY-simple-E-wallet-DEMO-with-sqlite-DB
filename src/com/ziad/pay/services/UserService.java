@@ -4,21 +4,22 @@ import com.ziad.pay.executer.DatabaseRun;
 import com.ziad.pay.model.User;
 
 public class UserService {
-    private final User user;
+    private  User user;
     
-
+    public UserService() {
+    }
     public UserService(User user) {
         this.user = user;
     }
   
 
     //------------------------------------------
-    public User signUp(String username, String phone, String password , String email) {
+    public User signUp(String username, String phone, String password) {
         if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("Username cannot be empty.");
         }
         if (phone == null || phone.isBlank()) {
-            throw new IllegalArgumentException("Email cannot be empty.");
+            throw new IllegalArgumentException("Phone cannot be empty.");
         }
         if (password == null || password.length() < 6) {
             throw new IllegalArgumentException("Password must be at least 6 characters.");
@@ -27,17 +28,23 @@ public class UserService {
         String cleanUsername = username.trim();
         String cleanPhone = phone.trim();
 
-           User existing = DatabaseRun.userfindBy(1, cleanUsername);
-            if (existing.getName() != null && existing.getName().equalsIgnoreCase(cleanUsername)) {
-                throw new IllegalStateException("Username is already taken: " + cleanUsername);
-            }
-            if (existing.getPhone() != null && existing.getPhone().equalsIgnoreCase(cleanPhone)) {
-                throw new IllegalStateException("Email is already registered: " + cleanPhone);
-            }
-        
+        User existingByName = DatabaseRun.userfindBy(1, cleanUsername);
+        if (existingByName != null && existingByName.getName() != null
+                && existingByName.getName().equalsIgnoreCase(cleanUsername)) {
+            throw new IllegalStateException("Username is already taken: " + cleanUsername);
+        }
+
+        User existingByPhone = DatabaseRun.userfindBy(2, cleanPhone); // تأكد من رقم الـ index الخاص بالتليفون في userfindBy
+        if (existingByPhone != null && existingByPhone.getPhone() != null
+                && existingByPhone.getPhone().equalsIgnoreCase(cleanPhone)) {
+            throw new IllegalStateException("Phone is already registered: " + cleanPhone);
+        }
+
         User user = new User();
         user.setName(cleanUsername);
+        user.setPhone(cleanPhone);
         user.setPasswd(password);
+
         DatabaseRun.insertUser(user);
         return user;
     }

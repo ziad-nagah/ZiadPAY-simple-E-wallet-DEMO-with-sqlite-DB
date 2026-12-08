@@ -11,10 +11,11 @@ public class Notification {
     public Notification() {
     }
 
-    public Notification(String type, int user, String msg, boolean seen) {
+    public Notification(String type, int user, String msg,String title, boolean seen) {
         this.type = type;
         this.user = user;
         this.msg = msg;
+        this.title = title;
         this.seen = seen;
     }
 

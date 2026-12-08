@@ -16,9 +16,14 @@ import com.ziad.pay.model.Wallet;
 	public class DatabaseRun {
 
 	    // 1. مسار واسم ملف الداتابيز (هيتعمل أوتوماتيك في فولدر المشروع)
-	    private static final String DB_URL = "jdbc:sqlite:my_dummy_database.db";
+	    private static  String DB_URL = "jdbc:sqlite:my_dummy_database.db";
+	    
 
-	    // دالة الاتصال بالداتابيز
+	    public static void setDB_URL(String dB_URL) {
+			DB_URL = dB_URL;
+		}
+
+		// دالة الاتصال بالداتابيز
 	    public static Connection getConnection() throws SQLException {
 	        return DriverManager.getConnection(DB_URL);
 	    }
@@ -27,13 +32,13 @@ import com.ziad.pay.model.Wallet;
 	    public static void createTables() {
 	        // عدل أسماء الجداول والعواميد هنا براحتك
 	        String usersTable = """
-	            CREATE TABLE IF NOT EXISTS users (
+	                CREATE TABLE IF NOT EXISTS users (
 	                id INTEGER PRIMARY KEY AUTOINCREMENT,
 	                user_name TEXT NOT NULL,
 	                phone TEXT UNIQUE NOT NULL,
-	                passwd TEXT NOT NULL,
-	        		);
-	        """;
+	                passwd TEXT NOT NULL
+	            );
+	        """;;
 
 	        String walletsTable = """
 	            CREATE TABLE IF NOT EXISTS wallets (
@@ -49,11 +54,11 @@ import com.ziad.pay.model.Wallet;
 		                id INTEGER PRIMARY KEY AUTOINCREMENT,
 		                amount DOUBLE,
 		                type TEXT NOT NULL,
-		                from INTEGER NOT NULL,
-		                to INTEGER NOT NULL,
+		                sender INTEGER NOT NULL,
+		                reciver INTEGER NOT NULL,
 		                status TEXT,
-		                FOREIGN KEY (from) REFERENCES users(id),
-		                FOREIGN KEY (to) REFERENCES users(id)
+		                FOREIGN KEY (sender) REFERENCES users(id),
+		                FOREIGN KEY (reciver) REFERENCES users(id)
 		            );
 		        """;
 	        String notificationsTable = """
@@ -125,14 +130,14 @@ import com.ziad.pay.model.Wallet;
        }
        //----------------------------------------
        public static void insertTransaction(Transaction transaction) {
-    	   String sql = "INSERT INTO transactions(amount, type, from, to, status) VALUES(?, ?, ?, ?, ?)";
+    	   String sql = "INSERT INTO transactions(amount, type, sender, reciver, status) VALUES(?, ?, ?, ?, ?)";
 	   try(Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)){
   		        pstmt.setDouble(1, transaction.getAmount());
 	            pstmt.setString(2, transaction.getType());
-	            pstmt.setInt(3, transaction.getFrom());
-	            pstmt.setInt(4, transaction.getTo());
-	            pstmt.setString(5, transaction.getStatus());
+	            pstmt.setInt(3, transaction.getSender());
+	            pstmt.setInt(4, transaction.getReciver());
+	            pstmt.setString(5, "COMPLETED");
 	            pstmt.executeUpdate();
 	            
 	            System.out.println("transaction added: ");
@@ -163,7 +168,7 @@ import com.ziad.pay.model.Wallet;
 	   }
        //-----------------------------------
        public static void getAllUsers() {
-    	    String sql = "SELECT id, name, phone, passwd FROM users";
+    	    String sql = "SELECT id, user_name, phone, passwd FROM users";
 
     	    try (Connection conn = getConnection();
     	         Statement stmt = conn.createStatement();
@@ -173,7 +178,7 @@ import com.ziad.pay.model.Wallet;
     	        while (rs.next()) {
     	            User user = new User(
     	                rs.getInt("id"),
-    	                rs.getString("name"),
+    	                rs.getString("user_name"),
     	                rs.getString("phone"),
     	                rs.getString("passwd")
     	            );
@@ -211,7 +216,7 @@ import com.ziad.pay.model.Wallet;
 
     	// ----------------------------------------
     	public static void getAllTransactions() {
-    	    String sql = "SELECT id, amount, type, `from`, `to` FROM transactions";
+    	    String sql = "SELECT id, amount, type, sender, reciver FROM transactions";
 
     	    try (Connection conn = getConnection();
     	         Statement stmt = conn.createStatement();
@@ -223,8 +228,8 @@ import com.ziad.pay.model.Wallet;
     	                rs.getInt("id"),
     	                rs.getDouble("amount"),
     	                rs.getString("type"),
-    	                rs.getInt("from"),
-    	                rs.getInt("to")
+    	                rs.getInt("sender"),
+    	                rs.getInt("reciver")
     	            );
     	            System.out.println(tx.toString());
     	        }
@@ -252,7 +257,7 @@ import com.ziad.pay.model.Wallet;
 	    //-----------------------------------------
 	 // 1. جلب بيانات مستخدم بالـ id
 	    public static User getUserById(int id) {
-	        String sql = "SELECT id, name, phone, passwd FROM users WHERE id = ?";
+	        String sql = "SELECT id, user_name, phone, passwd FROM users WHERE id = ?";
 
 	        try (Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -263,7 +268,7 @@ import com.ziad.pay.model.Wallet;
 	                if (rs.next()) {
 	                    return new User(
 	                        rs.getInt("id"),
-	                        rs.getString("name"),
+	                        rs.getString("user_name"),
 	                        rs.getString("phone"),
 	                        rs.getString("passwd")
 	                    );
@@ -308,7 +313,7 @@ import com.ziad.pay.model.Wallet;
 	    // ----------------------------------------
 	    // 3. جلب بيانات معاملة مالية بالـ id
 	    public static Transaction getTransactionById(int id) {
-	        String sql = "SELECT id, amount, type, `from`, `to` FROM transactions WHERE id = ?";
+	        String sql = "SELECT id, amount, type, sender, reciver FROM transactions WHERE id = ?";
 
 	        try (Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -321,8 +326,8 @@ import com.ziad.pay.model.Wallet;
 	                        rs.getInt("id"),
 	                        rs.getDouble("amount"),
 	                        rs.getString("type"),
-	                        rs.getInt("from"),
-	                        rs.getInt("to")
+	                        rs.getInt("sender"),
+	                        rs.getInt("reciver")
 	                    );
 	                }
 	            }
@@ -376,7 +381,7 @@ import com.ziad.pay.model.Wallet;
 	                    column = "id";
 	                    break;
 	                case 1:
-	                    column = "username";
+	                    column = "user_name";
 	                    break;
 	                case 2:
 	                    column = "phone";
@@ -385,7 +390,7 @@ import com.ziad.pay.model.Wallet;
 	                    throw new IllegalArgumentException("Unsupported User search index: " + fieldIndex);
 	            }
 
-	            String sql = "SELECT id, username, name, phone, passwd FROM users WHERE " + column + " = ?";
+	            String sql = "SELECT id, user_name, phone, passwd FROM users WHERE " + column + " = ?";
 
 	            try (Connection conn = getConnection();
 	                 PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -400,7 +405,7 @@ import com.ziad.pay.model.Wallet;
 	                    if (rs.next()) {
 	                        return new User(
 	                            rs.getInt("id"),
-	                            rs.getString("name"),
+	                            rs.getString("user_name"),
 	                            rs.getString("phone"),
 	                            rs.getString("passwd")
 	                        );
@@ -427,7 +432,7 @@ import com.ziad.pay.model.Wallet;
 	                    column = "id";
 	                    break;
 	                case 1:
-	                    column = "user_id";
+	                    column = "user";
 	                    break;
 	                case 2:
 	                    column = "wallet_name";
@@ -439,7 +444,7 @@ import com.ziad.pay.model.Wallet;
 	                    throw new IllegalArgumentException("Unsupported Wallet search index: " + fieldIndex);
 	            }
 
-	            String sql = "SELECT id, wallet_name, user_id, balance FROM wallets WHERE " + column + " = ?";
+	            String sql = "SELECT id, wallet_name, user, balance FROM wallets WHERE " + column + " = ?";
 
 	            try (Connection conn = getConnection();
 	                 PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -455,7 +460,7 @@ import com.ziad.pay.model.Wallet;
 	                        return new Wallet(
 	                            rs.getInt("id"),
 	                            rs.getString("wallet_name"),
-	                            rs.getInt("user_id"),
+	                            rs.getInt("user"),
 	                            rs.getDouble("balance")
 	                        );
 	                    }
@@ -482,10 +487,10 @@ import com.ziad.pay.model.Wallet;
 	                        column = "id";
 	                        break;
 	                    case 1:
-	                        column = "from_wallet_id";
+	                        column = "sender";
 	                        break;
 	                    case 2:
-	                        column = "to_wallet_id";
+	                        column = "reciver";
 	                        break;
 	                    case 3:
 	                        column = "type";
@@ -494,7 +499,7 @@ import com.ziad.pay.model.Wallet;
 	                        throw new IllegalArgumentException("Unsupported Transaction search index: " + fieldIndex);
 	                }
 
-	                String sql = "SELECT id, amount, type, from_wallet_id, to_wallet_id FROM transactions WHERE " + column + " = ?";
+	                String sql = "SELECT id, amount, type, sender, reciver FROM transactions WHERE " + column + " = ?";
 
 	                try (Connection conn = getConnection();
 	                     PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -511,8 +516,8 @@ import com.ziad.pay.model.Wallet;
 	                                rs.getInt("id"),
 	                                rs.getDouble("amount"),
 	                                rs.getString("type"),
-	                                rs.getInt("from_wallet_id"),
-	                                rs.getInt("to_wallet_id")
+	                                rs.getInt("sender"),
+	                                rs.getInt("reciver")
 	                            );
 	                        }
 	                    }
@@ -593,10 +598,10 @@ import com.ziad.pay.model.Wallet;
 	                    String column;
 	                    switch (fieldIndex) {
 	                        case 0:
-	                            column = "username";
+	                            column = "user_name";
 	                            break;
 	                        case 1:
-	                            column = "name";
+	                            column = "user_name";
 	                            break;
 	                        case 2:
 	                            column = "phone";
@@ -635,7 +640,7 @@ import com.ziad.pay.model.Wallet;
 	                            column = "wallet_name";
 	                            break;
 	                        case 1:
-	                            column = "user_id";
+	                            column = "user";
 	                            break;
 	                        case 2:
 	                            column = "balance";
@@ -683,10 +688,10 @@ import com.ziad.pay.model.Wallet;
 	                            column = "type";
 	                            break;
 	                        case 2:
-	                            column = "from_wallet_id";
+	                            column = "sender";
 	                            break;
 	                        case 3:
-	                            column = "to_wallet_id";
+	                            column = "reciver";
 	                            break;
 	                        default:
 	                            throw new IllegalArgumentException("Unsupported Transaction update index: " + fieldIndex);
@@ -731,7 +736,7 @@ import com.ziad.pay.model.Wallet;
 	                            column = "message";
 	                            break;
 	                        case 2:
-	                            column = "is_seen";
+	                            column = "seen";
 	                            break;
 	                        case 3:
 	                            column = "user_id";
@@ -758,7 +763,7 @@ import com.ziad.pay.model.Wallet;
 	                                } else if ("false".equals(val) || "0".equals(val)) {
 	                                    seen = false;
 	                                } else {
-	                                    throw new IllegalArgumentException("Invalid boolean value for is_seen: " + newValue);
+	                                    throw new IllegalArgumentException("Invalid boolean value for seen: " + newValue);
 	                                }
 	                            }
 	                            pstmt.setBoolean(1, seen);
@@ -793,7 +798,7 @@ import com.ziad.pay.model.Wallet;
 	                }
 	                //-------------------------------------------------
 	                public static boolean deletewalletByUserId(int userId) {
-	                    String sql = "DELETE FROM wallets WHERE user_id = ?";
+	                    String sql = "DELETE FROM wallets WHERE user = ?";
 
 	                    try (Connection conn = getConnection();
 	                         PreparedStatement pstmt = conn.prepareStatement(sql)) {

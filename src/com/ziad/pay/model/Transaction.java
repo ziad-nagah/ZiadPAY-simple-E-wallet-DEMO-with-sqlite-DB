@@ -4,26 +4,26 @@ public class Transaction {
     private int id;
     private double amount;
     private String type;
-    private int from;
-    private int to;
+    private int sender;
+    private int reciver;
     private String status;
 
     public Transaction() {
     }
 
-    public Transaction(double amount, String type, int from, int to) {
+    public Transaction(double amount, String type, int sender, int reciver) {
         this.amount = amount;
         this.type = type;
-        this.from = from;
-        this.to = to;
+        this.sender = sender;
+        this.reciver = reciver;
     }
 
-    public Transaction(int id, double amount, String type, int from, int to) {
+    public Transaction(int id, double amount, String type, int sender, int reciver) {
         this.id = id;
         this.amount = amount;
         this.type = type;
-        this.from = from;
-        this.to = to;
+        this.sender = sender;
+        this.reciver = reciver;
     }
 
     public int getId() {
@@ -50,20 +50,20 @@ public class Transaction {
         this.type = type;
     }
 
-    public int getFrom() {
-        return from;
+    public int getSender() {
+        return sender;
     }
 
-    public void setFrom(int from) {
-        this.from = from;
+    public void setSender(int sender) {
+        this.sender = sender;
     }
 
-    public int getTo() {
-        return to;
+    public int getReciver() {
+        return reciver;
     }
 
-    public void setTo(int to) {
-        this.to = to;
+    public void setReciver(int reciver) {
+        this.reciver = reciver;
     }
 
     public String getStatus() {
@@ -79,8 +79,8 @@ public class Transaction {
         return "Transaction ID("+ id +"){" +
                 ", amount=" + amount +
                 ", type='" + type + '\'' +
-                ", from=" + from +
-                ", to=" + to +
+                ", sender=" + sender +
+                ", reciver=" + reciver +
                 '}';
     }
 }

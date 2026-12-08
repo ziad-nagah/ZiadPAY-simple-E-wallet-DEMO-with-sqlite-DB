@@ -26,15 +26,15 @@ import com.ziad.pay.model.Transaction;
 
 	        Transaction tx = new Transaction();
 	        tx.setAmount(amount);
-	        tx.setFrom(fromWallet.getId());
-	        tx.setTo(toWallet.getId());
+	        tx.setSender(fromWallet.getId());
+	        tx.setReciver(toWallet.getId());
 	        tx.setType("SEND");
 	        tx.setStatus("COMPLETED");
 
 	        
 	        if(tx.getStatus().equals("COMPLETED")) {
-	        	DatabaseRun.walletupdateBy(tx.getFrom(), 2, fromWallet.getBalance());
-	        	DatabaseRun.walletupdateBy(tx.getFrom(), 2, toWallet.getBalance());
+	        	DatabaseRun.walletupdateBy(tx.getSender(), 2, fromWallet.getBalance());
+	        	DatabaseRun.walletupdateBy(tx.getSender(), 2, toWallet.getBalance());
 	        	DatabaseRun.insertTransaction(tx);
 	        }
 	        return tx;
@@ -80,8 +80,8 @@ import com.ziad.pay.model.Transaction;
 	        fromWallet.setBalance(toWallet.getBalance() - refundAmount);
 	        toWallet.setBalance(fromWallet.getBalance() + refundAmount);
 	        tx.setStatus("REFUNDED");
-	        DatabaseRun.walletupdateBy(tx.getFrom(), 2, fromWallet.getBalance());
-        	DatabaseRun.walletupdateBy(tx.getFrom(), 2, toWallet.getBalance());
+	        DatabaseRun.walletupdateBy(tx.getSender(), 2, fromWallet.getBalance());
+        	DatabaseRun.walletupdateBy(tx.getSender(), 2, toWallet.getBalance());
         	DatabaseRun.insertTransaction(tx);
             
 	        return tx;
