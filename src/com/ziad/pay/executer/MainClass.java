@@ -4,7 +4,7 @@ public class MainClass {
 
 	public static void main(String[] args) {
 		
-		DatabaseRun.getAllNotifications();
+		DatabaseRun.transactionfindBy(0,9999);
 
 	}
 

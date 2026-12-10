@@ -64,12 +64,13 @@ import com.ziad.pay.model.Transaction;
 	        }
 
 	        Transaction tx = DatabaseRun.transactionfindBy(0, transactionId);
-	        if(!choice)
-	        	tx.setStatus("REFUSED");
-	    		DatabaseRun.insertTransaction(tx);
 	        if (tx == null) {
 	            throw new IllegalArgumentException("Transaction not found: " + transactionId);
 	        }
+	        if(!choice)
+	        	tx.setStatus("REFUSED");
+	    		DatabaseRun.insertTransaction(tx);
+	       
 	        if (!"REFUND_REQUESTED".equals(tx.getStatus())) {
 	            throw new IllegalStateException("Transaction is not in REFUND_REQUESTED state.");
 	        }
