@@ -53,7 +53,7 @@ public class WalletServices {
         }
 
         this.wallet.setBalance(this.wallet.getBalance() + amount);
-        DatabaseRun.walletupdateBy(wallet.getId(), 3,wallet.getBalance());
+        DatabaseRun.walletupdateBy(wallet.getId(), 2,wallet.getBalance());
     }
 
     // سحب مبلغ
@@ -69,7 +69,7 @@ public class WalletServices {
         }
 
         this.wallet.setBalance(this.wallet.getBalance() - amount);
-        DatabaseRun.walletupdateBy(wallet.getId(), 3,wallet.getBalance());
+        DatabaseRun.walletupdateBy(wallet.getId(), 2,wallet.getBalance());
     }
 
    

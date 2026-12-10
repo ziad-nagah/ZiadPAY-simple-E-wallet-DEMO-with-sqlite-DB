@@ -601,12 +601,9 @@ import com.ziad.pay.model.Wallet;
 	                            column = "user_name";
 	                            break;
 	                        case 1:
-	                            column = "user_name";
-	                            break;
-	                        case 2:
 	                            column = "phone";
 	                            break;
-	                        case 3:
+	                        case 2:
 	                            column = "passwd";
 	                            break;
 	                        default:
@@ -741,6 +738,9 @@ import com.ziad.pay.model.Wallet;
 	                        case 3:
 	                            column = "user_id";
 	                            break;
+	                        case 4:
+	                        	column = "type";
+	                        	break;
 	                        default:
 	                            throw new IllegalArgumentException("Unsupported Notification update index: " + fieldIndex);
 	                    }

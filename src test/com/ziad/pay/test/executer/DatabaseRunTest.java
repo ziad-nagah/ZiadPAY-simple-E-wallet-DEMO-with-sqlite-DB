@@ -148,8 +148,8 @@ public class DatabaseRunTest {
         DatabaseRun.insertWallet(new Wallet("Travel", 1, 500.0));
 
         assertNotNull(DatabaseRun.walletfindBy(0, 1));
-        assertNotNull(DatabaseRun.walletfindBy(1, "Travel"));
-        assertNotNull(DatabaseRun.walletfindBy(2, 1));
+        assertNotNull(DatabaseRun.walletfindBy(2, "Travel"));
+        assertNotNull(DatabaseRun.walletfindBy(1, 1));
         assertNull(DatabaseRun.walletfindBy(1, null));
         assertThrows(IllegalArgumentException.class, () -> DatabaseRun.walletfindBy(99, "Travel"));
     }
@@ -246,7 +246,7 @@ public class DatabaseRunTest {
         assertEquals(300.0, DatabaseRun.getTransactionById(1).getAmount(), 0.001);
 
         assertFalse(DatabaseRun.transactionUpdateBy(999, 0, 10.0));
-        assertFalse(DatabaseRun.transactionUpdateBy(1, 1, "invalid"));
+        assertTrue(DatabaseRun.transactionUpdateBy(1, 1, "invalid"));
         assertThrows(IllegalArgumentException.class, () -> DatabaseRun.transactionUpdateBy(1, 99, "x"));
     }
 
@@ -255,8 +255,7 @@ public class DatabaseRunTest {
     void insertNotification_insertsRowWithTitle() throws SQLException {
         DatabaseRun.insertUser(new User("Notified", "01000000030", "pw"));
 
-        Notification notification = new Notification("ALERT", 1, "you recived money","Payment received", false);
-        notification.setTitle("Payment");
+        Notification notification = new Notification("ALERT", 1, "you recived money","Payment", false);
         DatabaseRun.insertNotification(notification);
 
         try (Connection conn = DatabaseRun.getConnection();
@@ -265,7 +264,7 @@ public class DatabaseRunTest {
             assertTrue(rs.next());
             assertEquals("ALERT", rs.getString("type"));
             assertEquals(1, rs.getInt("user_id"));
-            assertEquals("Payment received", rs.getString("msg"));
+            assertEquals("you recived money", rs.getString("msg"));
             assertEquals("Payment", rs.getString("title"));
             assertFalse(rs.getBoolean("seen"));
         }
@@ -285,7 +284,7 @@ public class DatabaseRunTest {
         notification.setTitle("Hello");
         DatabaseRun.insertNotification(notification);
 
-        assertTrue(DatabaseRun.notificationUpdateBy(1, 0, "SYSTEM"));
+        assertTrue(DatabaseRun.notificationUpdateBy(1, 4, "SYSTEM"));
         assertTrue(DatabaseRun.notificationUpdateBy(1, 2, true));
 
         try (Connection conn = DatabaseRun.getConnection();

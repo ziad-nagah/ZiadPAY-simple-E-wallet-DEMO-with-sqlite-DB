@@ -81,7 +81,7 @@ public class UserService {
         existingUser.setName(newName.trim());
         existingUser.setPhone(newPhone.trim());
 
-        boolean updated = DatabaseRun.userupdateBy(userId,1,existingUser.getName()) &&
+        boolean updated = DatabaseRun.userupdateBy(userId,0,existingUser.getName()) &&
         		          DatabaseRun.userupdateBy(userId,1,existingUser.getPhone());
         if (updated) {
             System.out.println("Account updated successfully.");
