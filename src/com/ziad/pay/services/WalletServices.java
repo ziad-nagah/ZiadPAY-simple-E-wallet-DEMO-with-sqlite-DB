@@ -1,46 +1,50 @@
 package com.ziad.pay.services;
 
+import com.ziad.pay.DAOs.request.UserRequestDAO;
+import com.ziad.pay.DAOs.request.WalletRequestDAO;
+import com.ziad.pay.DAOs.risponse.UserRisponseDAO;
+import com.ziad.pay.DAOs.risponse.WalletRisponseDAO;
 import com.ziad.pay.executer.DatabaseRun;
-import com.ziad.pay.model.User;
-import com.ziad.pay.model.Wallet;
+import com.ziad.pay.mappers.UserMapper;
+import com.ziad.pay.mappers.WalletMapper;
 
 public class WalletServices {
-    private final User user;
-    private final Wallet wallet;
-
+    private final UserRequestDAO user;
+    private final WalletRequestDAO wallet;
+    private WalletMapper walletMapper;
+    private UserMapper userMapper;
     // IoC via Constructor Injection
-    public WalletServices(User user, Wallet wallet) {
+    public WalletServices(UserRequestDAO user, WalletRequestDAO wallet) {
         this.user = user;
         this.wallet = wallet;
     }
 
     // إنشاء محفظة جديدة وربطها بالمستخدم الحالي
-    public Wallet createWallet(String walletName, double initialBalance) {
+    public boolean createWallet() {
         if (this.user == null) {
             throw new IllegalStateException("Connect a user first before creating a wallet.");
         }
-        if (walletName == null || walletName.isBlank()) {
+        if (wallet.getWalletName() == null || wallet.getWalletName().isBlank()) {
             throw new IllegalArgumentException("Wallet name cannot be empty.");
         }
-        if (initialBalance < 0) {
-            throw new IllegalArgumentException("Initial balance cannot be negative.");
-        }
-        wallet.setWalletName(walletName);
-        wallet.setBalance(initialBalance);
+       
+       
         DatabaseRun.insertWallet(wallet);
-        return wallet;
+        return true;
     }
     // دالة خفيفة لربط حساب المستخدم بالمحفظة
-    public void connectToUser(Wallet wallet) {
+    public void connectToUser() {
         if (user == null) {
             throw new IllegalArgumentException("User cannot be null.");
         }
         if (wallet == null) {
             throw new IllegalArgumentException("Wallet cannot be null.");
         }
-        wallet.setId(DatabaseRun.walletfindBy(1, user.getId()).getId()); 
-        wallet.setUser(user.getId());
-        DatabaseRun.walletupdateBy(wallet.getId(), 1, wallet.getUser());
+        UserRisponseDAO userdao = userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1, user.getName())) ;
+        WalletRisponseDAO walletdao = walletMapper.WalletToWalletRisponseDAO(DatabaseRun.walletfindBy(1, userdao.getId())) ;
+        walletdao.setId(DatabaseRun.walletfindBy(1, userdao.getId()).getId()); 
+        walletdao.setUser(userdao.getId());
+        DatabaseRun.walletupdateBy(walletdao.getId(), 1, wallet.getUser());
     }
 
     // إيداع مبلغ
@@ -53,7 +57,8 @@ public class WalletServices {
         }
 
         this.wallet.setBalance(this.wallet.getBalance() + amount);
-        DatabaseRun.walletupdateBy(wallet.getId(), 2,wallet.getBalance());
+        int walletId = DatabaseRun.walletfindBy(1, wallet.getWalletName()).getId();
+        DatabaseRun.walletupdateBy(walletId, 2,wallet.getBalance());
     }
 
     // سحب مبلغ
@@ -69,7 +74,8 @@ public class WalletServices {
         }
 
         this.wallet.setBalance(this.wallet.getBalance() - amount);
-        DatabaseRun.walletupdateBy(wallet.getId(), 2,wallet.getBalance());
+        int walletId = DatabaseRun.walletfindBy(1, wallet.getWalletName()).getId();
+        DatabaseRun.walletupdateBy(walletId, 2,wallet.getBalance());
     }
 
    
