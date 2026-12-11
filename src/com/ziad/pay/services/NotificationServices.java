@@ -1,14 +1,16 @@
 package com.ziad.pay.services;
 
+import com.ziad.pay.DAOs.request.NotificationRequestDAO;
+import com.ziad.pay.DAOs.risponse.NotificationRisponseDAO;
 import com.ziad.pay.executer.DatabaseRun;
-import com.ziad.pay.model.Notification;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class NotificationServices {
-    private  List<Notification> notifications ;
+    private  List<NotificationRisponseDAO> notifications ;
     // 1. إنشاء وتخزين نوتيفيكيشن جديدة
-    public Notification createNotification(String title, String message) {
+    public boolean createNotification(String title, String message) {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Notification title cannot be empty.");
         }
@@ -16,12 +18,12 @@ public class NotificationServices {
             throw new IllegalArgumentException("Notification message cannot be empty.");
         }
 
-        Notification notification = new Notification();
+        NotificationRequestDAO notification = new NotificationRequestDAO();
         notification.setTitle(title.trim());
         notification.setMsg(message.trim());
         notification.setSeen(false);
         DatabaseRun.insertNotification(notification);
-        return notification;
+        return true;
     }
 
     // 2. عرض الرسائل (العنوان + وصف ملخص + Alert)

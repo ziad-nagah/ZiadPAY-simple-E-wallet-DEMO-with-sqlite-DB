@@ -8,6 +8,11 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.ziad.pay.DAOs.request.NotificationRequestDAO;
+import com.ziad.pay.DAOs.request.TransactionRequestDAO;
+import com.ziad.pay.DAOs.request.UserRequestDAO;
+import com.ziad.pay.DAOs.request.WalletRequestDAO;
+import com.ziad.pay.DAOs.risponse.NotificationRisponseDAO;
 import com.ziad.pay.model.Notification;
 import com.ziad.pay.model.Transaction;
 import com.ziad.pay.model.User;
@@ -94,15 +99,15 @@ import com.ziad.pay.model.Wallet;
 	    }
 
 	    // 3. اسطمبة إضافة بيانات (Insert)
-	    public static void insertUser(User user) {
+	    public static void insertUser(UserRequestDAO userDAO) { //name , phone , passwd
 	        String sql = "INSERT INTO users(user_name, phone, passwd) VALUES(?, ?, ?)";
 
 	        try (Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)) {
 	            
-	            pstmt.setString(1, user.getName());
-	            pstmt.setString(2, user.getPhone());
-	            pstmt.setString(3, user.getPasswd());
+	            pstmt.setString(1, userDAO.getName());
+	            pstmt.setString(2, userDAO.getPhone());
+	            pstmt.setString(3, userDAO.getPasswd());
 	            pstmt.executeUpdate();
 	            
 	            System.out.println("User added: ");
@@ -112,16 +117,16 @@ import com.ziad.pay.model.Wallet;
 	        }
 	    }
 	    //------------------------------------------
-       public static void insertWallet(Wallet wallet) {
+       public static void insertWallet(WalletRequestDAO walletDAO) { // name user balance
 	        String sql = "INSERT INTO wallets(wallet_name, user, balance) VALUES(?, ?, ?)";
     	   try(Connection conn = getConnection();
   	             PreparedStatement pstmt = conn.prepareStatement(sql)){
-    		    pstmt.setString(1, wallet.getWalletName());
-	            pstmt.setInt(2, wallet.getUser());
-	            pstmt.setDouble(3, wallet.getBalance());
+    		    pstmt.setString(1, walletDAO.getWalletName());
+	            pstmt.setInt(2, walletDAO.getUser());
+	            pstmt.setDouble(3, walletDAO.getBalance());
 	            pstmt.executeUpdate();
 	            
-	            System.out.println("User added: ");
+	            System.out.println("wallet added: ");
     		   
     	   }catch(SQLException e) {
 	            System.err.println("Error inserting wallet: " + e.getMessage());
@@ -129,14 +134,14 @@ import com.ziad.pay.model.Wallet;
   	             }
        }
        //----------------------------------------
-       public static void insertTransaction(Transaction transaction) {
+       public static void insertTransaction(TransactionRequestDAO transactionDAO) { // amount type sender reciver
     	   String sql = "INSERT INTO transactions(amount, type, sender, reciver, status) VALUES(?, ?, ?, ?, ?)";
 	   try(Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)){
-  		        pstmt.setDouble(1, transaction.getAmount());
-	            pstmt.setString(2, transaction.getType());
-	            pstmt.setInt(3, transaction.getSender());
-	            pstmt.setInt(4, transaction.getReciver());
+  		        pstmt.setDouble(1, transactionDAO.getAmount());
+	            pstmt.setString(2, transactionDAO.getType());
+	            pstmt.setInt(3, transactionDAO.getSender());
+	            pstmt.setInt(4, transactionDAO.getReciver());
 	            pstmt.setString(5, "COMPLETED");
 	            pstmt.executeUpdate();
 	            
@@ -148,15 +153,15 @@ import com.ziad.pay.model.Wallet;
 	             }
 	   }
      //----------------------------------------
-       public static void insertNotification(Notification notifacation) {
+       public static void insertNotification(NotificationRequestDAO notifacationDAO) { //type,user,msg.seen,title
     	   String sql = "INSERT INTO notifications(type, user_id, msg, seen, title) VALUES(?, ?, ?, ?, ?)";
 	   try(Connection conn = getConnection();
 	             PreparedStatement pstmt = conn.prepareStatement(sql)){
-  		        pstmt.setString(1, notifacation.getType());
-	            pstmt.setInt(2, notifacation.getUser());
-	            pstmt.setString(3, notifacation.getMsg());
-	            pstmt.setBoolean(4, notifacation.isSeen());
-	            pstmt.setString(5, notifacation.getTitle());
+  		        pstmt.setString(1, notifacationDAO.getType());
+	            pstmt.setInt(2, notifacationDAO.getUser());
+	            pstmt.setString(3, notifacationDAO.getMsg());
+	            pstmt.setBoolean(4, notifacationDAO.isSeen());
+	            pstmt.setString(5, notifacationDAO.getTitle());
 	            pstmt.executeUpdate();
 	            
 	            System.out.println("transaction added: ");
@@ -167,7 +172,7 @@ import com.ziad.pay.model.Wallet;
 	             }
 	   }
        //-----------------------------------
-       public static void getAllUsers() {
+       public static void getAllUsers() { // id username,phone,passwd 
     	    String sql = "SELECT id, user_name, phone, passwd FROM users";
 
     	    try (Connection conn = getConnection();
@@ -191,7 +196,7 @@ import com.ziad.pay.model.Wallet;
     	}
 
     	// ----------------------------------------
-    	public static void getAllWallets() {
+    	public static void getAllWallets() { //id , wallet_name , user,balance
     	    String sql = "SELECT id, wallet_name, user, balance FROM wallets";
 
     	    try (Connection conn = getConnection();
@@ -215,7 +220,7 @@ import com.ziad.pay.model.Wallet;
     	}
 
     	// ----------------------------------------
-    	public static void getAllTransactions() {
+    	public static void getAllTransactions() { //id,amount,type,sender,reciver
     	    String sql = "SELECT id, amount, type, sender, reciver FROM transactions";
 
     	    try (Connection conn = getConnection();
@@ -239,14 +244,19 @@ import com.ziad.pay.model.Wallet;
     	    }
     	}
 	    // ----------------------------------------
-	    public static void getAllNotifications() {
+	    public static void getAllNotifications() { // id,type,user,msg,seen
 	        String sql = "SELECT id, type, user_id, msg, seen FROM notifications";
             
 	        try (Connection conn = getConnection();
 	             Statement stmt = conn.createStatement();
 	             ResultSet rs = stmt.executeQuery(sql)) {	            
 	            while (rs.next()) {
-	            	Notification notifi = new Notification(rs.getInt("id"),rs.getString("type"),rs.getInt("user_id"),rs.getString("msg"),rs.getBoolean("seen"));
+	            	Notification notifi = new Notification(
+	            			rs.getInt("id"),
+	            			rs.getString("type"),
+	            			rs.getInt("user_id"),
+	            			rs.getString("msg"),
+	            			rs.getBoolean("seen"));
 	                System.out.println(notifi.toString());         
 	            }
 
@@ -531,8 +541,8 @@ import com.ziad.pay.model.Wallet;
 	        //-------------------------------------------------
 
 	                // 0 -> id (int), 1 -> user_id (int), 2 -> type (String), 3 -> seen (boolean)
-	                public static List<Notification> notificatonfindBy(int fieldIndex, Object value) {
-	                    List<Notification> results = new ArrayList<>();
+	                public static List<NotificationRisponseDAO> notificatonfindBy(int fieldIndex, Object value) {
+	                    List<NotificationRisponseDAO> results = new ArrayList<>();
 	                    if (value == null) {
 	                        return results;
 	                    }
@@ -550,6 +560,9 @@ import com.ziad.pay.model.Wallet;
 	                            break;
 	                        case 3:
 	                            column = "seen";
+	                            break;
+	                        case 4:    
+	                            column = "title";
 	                            break;
 	                        default:
 	                            throw new IllegalArgumentException("Unsupported Notification search index: " + fieldIndex);
@@ -573,11 +586,12 @@ import com.ziad.pay.model.Wallet;
 
 	                        try (ResultSet rs = pstmt.executeQuery()) {
 	                            while (rs.next()) {
-	                                results.add(new Notification(
+	                                results.add(new NotificationRisponseDAO(
 	                                    rs.getInt("id"),
 	                                    rs.getString("type"),
 	                                    rs.getInt("user_id"),
 	                                    rs.getString("message"),
+	                                    rs.getString("title"),
 	                                    rs.getBoolean("seen")
 	                                ));
 	                            }
@@ -842,9 +856,6 @@ import com.ziad.pay.model.Wallet;
 	                    }
 	                //----------------------------------------------------
 	                    
-	public static void main(String[] args) {
-		// TODO Auto-generated method stub
 
-	}
 
 }
