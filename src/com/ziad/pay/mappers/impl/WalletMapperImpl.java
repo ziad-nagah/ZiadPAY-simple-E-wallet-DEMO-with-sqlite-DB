@@ -1,15 +1,15 @@
 package com.ziad.pay.mappers.impl;
 
+import com.ziad.pay.DAOs.WalletDAO;
 import com.ziad.pay.DAOs.request.WalletRequestDAO;
-import com.ziad.pay.DAOs.risponse.WalletRisponseDAO;
 import com.ziad.pay.mappers.WalletMapper;
 import com.ziad.pay.model.Wallet;
 
 public class WalletMapperImpl implements WalletMapper{
 
 	@Override
-	public WalletRisponseDAO WalletToWalletRisponseDAO(Wallet wallet) {
-		return new WalletRisponseDAO(wallet.getId(),wallet.getWalletName(),wallet.getUser(),wallet.getBalance());
+	public WalletDAO WalletToWalletRisponseDAO(Wallet wallet) {
+		return new WalletDAO(wallet.getId(),wallet.getWalletName(),wallet.getUser(),wallet.getBalance());
 	}
 
 	@Override

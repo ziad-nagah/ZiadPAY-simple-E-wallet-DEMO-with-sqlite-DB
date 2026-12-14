@@ -1,9 +1,9 @@
 package com.ziad.pay.services;
 
+import com.ziad.pay.DAOs.UserDAO;
+import com.ziad.pay.DAOs.WalletDAO;
 import com.ziad.pay.DAOs.request.UserRequestDAO;
 import com.ziad.pay.DAOs.request.WalletRequestDAO;
-import com.ziad.pay.DAOs.risponse.UserRisponseDAO;
-import com.ziad.pay.DAOs.risponse.WalletRisponseDAO;
 import com.ziad.pay.executer.DatabaseRun;
 import com.ziad.pay.mappers.UserMapper;
 import com.ziad.pay.mappers.WalletMapper;
@@ -40,8 +40,8 @@ public class WalletServices {
         if (wallet == null) {
             throw new IllegalArgumentException("Wallet cannot be null.");
         }
-        UserRisponseDAO userdao = userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1, user.getName())) ;
-        WalletRisponseDAO walletdao = walletMapper.WalletToWalletRisponseDAO(DatabaseRun.walletfindBy(1, userdao.getId())) ;
+        UserDAO userdao = userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1, user.getName())) ;
+        WalletDAO walletdao = walletMapper.WalletToWalletRisponseDAO(DatabaseRun.walletfindBy(1, userdao.getId())) ;
         walletdao.setId(DatabaseRun.walletfindBy(1, userdao.getId()).getId()); 
         walletdao.setUser(userdao.getId());
         DatabaseRun.walletupdateBy(walletdao.getId(), 1, wallet.getUser());

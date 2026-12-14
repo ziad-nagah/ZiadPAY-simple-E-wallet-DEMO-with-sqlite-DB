@@ -1,15 +1,15 @@
-package com.ziad.pay.DAOs.risponse;
+package com.ziad.pay.DAOs;
 
-public class WalletRisponseDAO {
+public class WalletDAO {
 	    private int id;
 	    private String walletName;
 	    private int user;
 	    private double balance;
 
-	    public WalletRisponseDAO() {
+	    public WalletDAO() {
 	    }
 
-	    public WalletRisponseDAO(int id, String walletName, int user, double balance) {
+	    public WalletDAO(int id, String walletName, int user, double balance) {
 	        this.id = id;
 	        this.walletName = walletName;
 	        this.user = user;

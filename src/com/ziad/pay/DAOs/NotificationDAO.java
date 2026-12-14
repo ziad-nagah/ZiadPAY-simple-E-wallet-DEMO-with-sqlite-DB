@@ -1,6 +1,6 @@
-package com.ziad.pay.DAOs.risponse;
+package com.ziad.pay.DAOs;
 
-public class NotificationRisponseDAO {
+public class NotificationDAO {
     private int id;
     private String type;
     private int user;
@@ -8,7 +8,7 @@ public class NotificationRisponseDAO {
     private String title;
     private boolean seen;
 
-    public NotificationRisponseDAO(int id, String type, int user, String msg, String title, boolean seen) {
+    public NotificationDAO(int id, String type, int user, String msg, String title, boolean seen) {
 		super();
 		this.id = id;
 		this.type = type;

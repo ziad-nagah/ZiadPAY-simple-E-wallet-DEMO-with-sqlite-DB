@@ -1,9 +1,9 @@
 package com.ziad.pay.services;
 
+import com.ziad.pay.DAOs.NotificationDAO;
 import com.ziad.pay.DAOs.NotificationTypeTitleMsgDAO;
+import com.ziad.pay.DAOs.UserDAO;
 import com.ziad.pay.DAOs.request.NotificationRequestDAO;
-import com.ziad.pay.DAOs.risponse.NotificationRisponseDAO;
-import com.ziad.pay.DAOs.risponse.UserRisponseDAO;
 import com.ziad.pay.executer.DatabaseRun;
 import com.ziad.pay.mappers.NotificationMapper;
 
@@ -11,10 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class NotificationServices {
-    private  List<NotificationRisponseDAO> notifications ;
-	private UserRisponseDAO user;
+    private  List<NotificationDAO> notifications ;
+	private UserDAO user;
 	private NotificationMapper notificationMapper;
-    public NotificationServices(UserRisponseDAO user ) {
+    public NotificationServices(UserDAO user ) {
     	this.user = user;
 	}
 
@@ -58,7 +58,7 @@ public class NotificationServices {
         int endIndex = Math.min(startIndex + pageSize, notifications.size());
 
         for (int i = startIndex; i < endIndex; i++) {
-            NotificationRisponseDAO n = notifications.get(i);
+            NotificationDAO n = notifications.get(i);
             String alert = n.isSeen() ? "[SEEN]" : "[ALERT - NEW]";
             String shortDesc = summarize(n.getMsg(), 45);
             summaries.add(
@@ -69,7 +69,7 @@ public class NotificationServices {
         return summaries;
     }
     // 3. عرض تفاصيل رسالة واحدة بدقة
-    public String getDetails(NotificationRisponseDAO notification) {
+    public String getDetails(NotificationDAO notification) {
          notification =notificationMapper.notificationToNotificationRisponseDAO( DatabaseRun.getNotificationById(notification.getId()));
         if (notification == null) {
             throw new IllegalArgumentException("Notification not found with " );
@@ -81,7 +81,7 @@ public class NotificationServices {
     }
     // 4. عمل Seen لرسالة واحدة فقط عند فتحها
     public boolean markAsSeen(int notificationId) {
-        NotificationRisponseDAO n = notificationMapper.notificationToNotificationRisponseDAO(DatabaseRun.getNotificationById(notificationId));
+        NotificationDAO n = notificationMapper.notificationToNotificationRisponseDAO(DatabaseRun.getNotificationById(notificationId));
         if (n == null) {
             throw new IllegalArgumentException("Notification not found with id: " + notificationId);
         }

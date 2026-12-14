@@ -3,9 +3,9 @@ package com.ziad.pay.services;
 import com.ziad.pay.executer.DatabaseRun;
 import com.ziad.pay.mappers.UserMapper;
 import com.ziad.pay.DAOs.UserPhoneNameDAO;
+import com.ziad.pay.DAOs.UserDAO;
 import com.ziad.pay.DAOs.UserNamePasswdDAO;
 import com.ziad.pay.DAOs.request.UserRequestDAO;
-import com.ziad.pay.DAOs.risponse.UserRisponseDAO;
 public class UserService {
     private  UserRequestDAO user;
     UserMapper userMapper ;
@@ -68,7 +68,7 @@ public class UserService {
             return false;
         }
 
-        UserRisponseDAO exist = userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1,user.getName()));
+        UserDAO exist = userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1,user.getName()));
         if (exist == null) {
             System.err.println("User not found with id: " + user.getName());
             return false;
@@ -92,7 +92,7 @@ public class UserService {
     }
 //---------------------------------------------
     public boolean deleteAccount() {
-        UserRisponseDAO exist =userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1,user.getName()));
+        UserDAO exist =userMapper.userToUserRisponseDAO(DatabaseRun.userfindBy(1,user.getName()));
         if (exist == null) {
             System.err.println("User not found with id: " + user.getName());
             return false;

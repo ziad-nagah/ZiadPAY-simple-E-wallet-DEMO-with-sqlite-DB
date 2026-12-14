@@ -1,11 +1,12 @@
 package com.ziad.pay.test.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,10 +17,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.ziad.pay.DAOs.TransactionDAO;
+import com.ziad.pay.DAOs.WalletDAO;
+import com.ziad.pay.DAOs.request.TransactionRequestDAO;
+import com.ziad.pay.DAOs.request.UserRequestDAO;
+import com.ziad.pay.DAOs.request.WalletRequestDAO;
 import com.ziad.pay.executer.DatabaseRun;
-import com.ziad.pay.model.Transaction;
-import com.ziad.pay.model.User;
-import com.ziad.pay.model.Wallet;
+import com.ziad.pay.mappers.impl.TransactionMapperImpl;
 import com.ziad.pay.services.TransactionServices;
 
 class TransactionServicesTest {
@@ -27,24 +31,28 @@ class TransactionServicesTest {
     private static final String TEST_DB_FILE = "test_transactionservice.db";
     private static final String TEST_DB_URL = "jdbc:sqlite:" + TEST_DB_FILE;
 
+    private WalletDAO fromWallet;
+    private WalletDAO toWallet;
     private TransactionServices transactionServices;
-    private Wallet senderWallet;
-    private Wallet receiverWallet;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         new File(TEST_DB_FILE).delete();
         DatabaseRun.setDB_URL(TEST_DB_URL);
         DatabaseRun.createTables();
 
-        DatabaseRun.insertUser(new User("SenderUser", "01010000001", "pass123"));
-        DatabaseRun.insertUser(new User("ReceiverUser", "01010000002", "pass123"));
-        DatabaseRun.insertWallet(new Wallet("SenderWallet", 1, 500.0));
-        DatabaseRun.insertWallet(new Wallet("ReceiverWallet", 2, 100.0));
+        DatabaseRun.insertUser(new UserRequestDAO("SenderUser", "01010000001", "pass123"));
+        DatabaseRun.insertUser(new UserRequestDAO("ReceiverUser", "01010000002", "pass123"));
+        DatabaseRun.insertWallet(new WalletRequestDAO("SenderWallet", 1, 500.0));
+        DatabaseRun.insertWallet(new WalletRequestDAO("ReceiverWallet", 2, 100.0));
 
-        senderWallet = DatabaseRun.getWalletById(1);
-        receiverWallet = DatabaseRun.getWalletById(2);
-        transactionServices = new TransactionServices();
+        fromWallet = new WalletDAO(1, "SenderWallet", 1, 500.0);
+        toWallet = new WalletDAO(2, "ReceiverWallet", 2, 100.0);
+        transactionServices = new TransactionServices(fromWallet, toWallet);
+
+        Field mapperField = TransactionServices.class.getDeclaredField("transactionMapper");
+        mapperField.setAccessible(true);
+        mapperField.set(transactionServices, new TransactionMapperImpl());
     }
 
     @AfterEach
@@ -56,13 +64,9 @@ class TransactionServicesTest {
     @Test
     @DisplayName("send: transfers amount, updates balances, and inserts COMPLETED transaction into SQLite")
     void send_validTransfer_updatesBalancesAndInsertsTransaction() throws SQLException {
-        Transaction tx = transactionServices.send(senderWallet, receiverWallet, 150.0);
-
-        assertNotNull(tx);
-        assertEquals(350.0, senderWallet.getBalance(), 0.001);
-        assertEquals(250.0, receiverWallet.getBalance(), 0.001);
-        assertEquals("SEND", tx.getType());
-        assertEquals("COMPLETED", tx.getStatus());
+        assertTrue(transactionServices.send(150.0));
+        assertEquals(350.0, fromWallet.getBalance(), 0.001);
+        assertEquals(250.0, toWallet.getBalance(), 0.001);
 
         try (Connection conn = DatabaseRun.getConnection();
              PreparedStatement ps = conn.prepareStatement("SELECT amount, type, sender, reciver, status FROM transactions WHERE id = 1");
@@ -79,50 +83,58 @@ class TransactionServicesTest {
     @Test
     @DisplayName("send: throws IllegalArgumentException for null wallets, same wallet, or non-positive amount")
     void send_invalidArguments_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(null, receiverWallet, 50.0));
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(senderWallet, null, 50.0));
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(senderWallet, senderWallet, 50.0));
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(senderWallet, receiverWallet, 0.0));
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(senderWallet, receiverWallet, -20.0));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionServices(null, toWallet).send(50.0));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionServices(fromWallet, null).send(50.0));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionServices(fromWallet, fromWallet).send(50.0));
+        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(0.0));
+        assertThrows(IllegalArgumentException.class, () -> transactionServices.send(-20.0));
     }
 
     @Test
     @DisplayName("send: throws IllegalStateException when sender wallet has insufficient balance")
     void send_insufficientBalance_throwsIllegalStateException() {
-        assertThrows(IllegalStateException.class, () -> transactionServices.send(senderWallet, receiverWallet, 1000.0));
+        assertThrows(IllegalStateException.class, () -> transactionServices.send(1000.0));
     }
 
     @Test
-    @DisplayName("requestRefund: throws IllegalArgumentException when original transaction is not found")
-    void requestRefund_nonExistentTransaction_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.requestRefund(999));
-    }
-
-    @Test
-    @DisplayName("requestRefund: throws IllegalStateException when transaction status is not COMPLETED")
+    @DisplayName("requestRefund: throws IllegalStateException when DB transaction status is not COMPLETED")
     void requestRefund_notCompleted_throwsIllegalStateException() {
-        Transaction tx = new Transaction(50.0, "SEND", 1, 2);
-        tx.setStatus("PENDING");
-        DatabaseRun.insertTransaction(tx);
+        DatabaseRun.insertTransaction(new TransactionRequestDAO(50.0, "SEND", 1, 2, "COMPLETED"));
+        TransactionDAO original = new TransactionDAO(1, 50.0, "SEND", 1, 2, "COMPLETED");
 
-        assertThrows(IllegalStateException.class, () -> transactionServices.requestRefund(1));
+        assertThrows(IllegalStateException.class, () -> transactionServices.requestRefund(original));
     }
 
     @Test
-    @DisplayName("acceptRefund: throws IllegalArgumentException for null wallets or missing transaction")
-    void acceptRefund_nullWalletsOrMissingTransaction_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.acceptRefund(1, true, null, receiverWallet));
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.acceptRefund(1, true, senderWallet, null));
-        assertThrows(IllegalArgumentException.class, () -> transactionServices.acceptRefund(999, true, senderWallet, receiverWallet));
+    @DisplayName("acceptRefund: throws IllegalArgumentException when wallets are null")
+    void acceptRefund_nullWallets_throwsIllegalArgumentException() {
+        TransactionDAO txDao = new TransactionDAO(1, 50.0, "SEND", 1, 2, "REFUND_REQUESTED");
+        assertThrows(IllegalArgumentException.class, () -> new TransactionServices(null, toWallet).acceptRefund(true, txDao));
+        assertThrows(IllegalArgumentException.class, () -> new TransactionServices(fromWallet, null).acceptRefund(true, txDao));
     }
 
     @Test
-    @DisplayName("acceptRefund: throws IllegalStateException when transaction is not in REFUND_REQUESTED state")
+    @DisplayName("acceptRefund: choice=false records REFUSED transaction and returns false")
+    void acceptRefund_refused_returnsFalseAndInsertsTransaction() throws SQLException {
+        DatabaseRun.insertTransaction(new TransactionRequestDAO(50.0, "SEND", 1, 2, "COMPLETED"));
+        TransactionDAO txDao = new TransactionDAO(1, 50.0, "SEND", 1, 2, "REFUND_REQUESTED");
+
+        assertFalse(transactionServices.acceptRefund(false, txDao));
+
+        try (Connection conn = DatabaseRun.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM transactions");
+             ResultSet rs = ps.executeQuery()) {
+            assertTrue(rs.next());
+            assertEquals(2, rs.getInt(1));
+        }
+    }
+
+    @Test
+    @DisplayName("acceptRefund: choice=true throws IllegalStateException when DB transaction is not REFUND_REQUESTED")
     void acceptRefund_notRefundRequested_throwsIllegalStateException() {
-        Transaction tx = new Transaction(50.0, "SEND", 1, 2);
-        tx.setStatus("COMPLETED");
-        DatabaseRun.insertTransaction(tx);
+        DatabaseRun.insertTransaction(new TransactionRequestDAO(50.0, "SEND", 1, 2, "COMPLETED"));
+        TransactionDAO txDao = new TransactionDAO(1, 50.0, "SEND", 1, 2, "COMPLETED");
 
-        assertThrows(IllegalStateException.class, () -> transactionServices.acceptRefund(1, true, senderWallet, receiverWallet));
+        assertThrows(IllegalStateException.class, () -> transactionServices.acceptRefund(true, txDao));
     }
 }

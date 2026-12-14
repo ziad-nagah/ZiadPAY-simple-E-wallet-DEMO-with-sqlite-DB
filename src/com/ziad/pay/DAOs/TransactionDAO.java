@@ -1,6 +1,6 @@
-package com.ziad.pay.DAOs.risponse;
+package com.ziad.pay.DAOs;
 
-public class TransactionRisponseDAO {
+public class TransactionDAO {
     private int id;
     private double amount;
     private String type;
@@ -8,10 +8,10 @@ public class TransactionRisponseDAO {
     private int reciver;
     private String status;
 
-    public TransactionRisponseDAO() {
+    public TransactionDAO() {
     }
 
-    public TransactionRisponseDAO(int id, double amount, String type, int sender, int reciver, String status) {
+    public TransactionDAO(int id, double amount, String type, int sender, int reciver, String status) {
         this.id = id;
         this.amount = amount;
         this.type = type;

@@ -1,8 +1,8 @@
 	package com.ziad.pay.services;
 
+import com.ziad.pay.DAOs.TransactionDAO;
+import com.ziad.pay.DAOs.WalletDAO;
 import com.ziad.pay.DAOs.request.TransactionRequestDAO;
-import com.ziad.pay.DAOs.risponse.TransactionRisponseDAO;
-import com.ziad.pay.DAOs.risponse.WalletRisponseDAO;
 import com.ziad.pay.executer.DatabaseRun;
 import com.ziad.pay.mappers.TransactionMapper;
 
@@ -10,10 +10,10 @@ import com.ziad.pay.mappers.TransactionMapper;
 	public class TransactionServices {
 		private TransactionMapper transactionMapper;
 
-		private WalletRisponseDAO fromWallet;
-		private WalletRisponseDAO toWallet;
+		private WalletDAO fromWallet;
+		private WalletDAO toWallet;
 
-	    public TransactionServices( WalletRisponseDAO fromWallet,WalletRisponseDAO toWallet) {
+	    public TransactionServices( WalletDAO fromWallet,WalletDAO toWallet) {
 			this.fromWallet =fromWallet;
 			this.toWallet =toWallet;
 		}
@@ -53,7 +53,7 @@ import com.ziad.pay.mappers.TransactionMapper;
 	    }
 
 	    // 2. طلب ريفاند على معاملة موجودة
-	    public boolean requestRefund(TransactionRisponseDAO original) {
+	    public boolean requestRefund(TransactionDAO original) {
 	        TransactionRequestDAO originalTransaction = transactionMapper.transactionToTransactionRequestDAO(DatabaseRun.transactionfindBy(0, original.getId()));
 	        if (originalTransaction == null) {
 	            throw new IllegalArgumentException("Original transaction not found " );
@@ -69,7 +69,7 @@ import com.ziad.pay.mappers.TransactionMapper;
 	    }
 
 	    // 3. قبول الريفاند وإرجاع المبلغ للمُرسِل
-	    public boolean acceptRefund(boolean choice , TransactionRisponseDAO transaction) {
+	    public boolean acceptRefund(boolean choice , TransactionDAO transaction) {
 	    	
 	        if (fromWallet == null || toWallet == null ||fromWallet == null) {
 	            throw new IllegalArgumentException("Wallets cannot be null.");

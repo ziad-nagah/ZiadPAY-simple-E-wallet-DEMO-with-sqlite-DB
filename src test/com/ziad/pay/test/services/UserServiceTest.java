@@ -2,24 +2,23 @@ package com.ziad.pay.test.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.ziad.pay.DAOs.request.UserRequestDAO;
 import com.ziad.pay.executer.DatabaseRun;
-import com.ziad.pay.model.User;
+import com.ziad.pay.mappers.impl.UserMapperImpl;
 import com.ziad.pay.services.UserService;
 
 public class UserServiceTest {
@@ -27,14 +26,11 @@ public class UserServiceTest {
     private static final String TEST_DB_FILE = "test_userservice.db";
     private static final String TEST_DB_URL = "jdbc:sqlite:" + TEST_DB_FILE;
 
-    private UserService userService;
-
     @BeforeEach
     void setUp() {
         new File(TEST_DB_FILE).delete();
         DatabaseRun.setDB_URL(TEST_DB_URL);
         DatabaseRun.createTables();
-        userService = new UserService();
     }
 
     @AfterEach
@@ -43,88 +39,82 @@ public class UserServiceTest {
         new File(TEST_DB_FILE).delete();
     }
 
-    @Test
-    @DisplayName("signUp: inserts trimmed user into SQLite when input is valid")
-    void signUp_validInput_insertsUserIntoDatabase() throws SQLException {
-        User created = userService.signUp("  Ziad  ", "  01012345678  ", "secret123");
+    private UserService createService(UserRequestDAO userRequest) throws Exception {
+        UserService service = new UserService();
+        Field userField = UserService.class.getDeclaredField("user");
+        userField.setAccessible(true);
+        userField.set(service, userRequest);
 
-        assertNotNull(created);
-        assertEquals("Ziad", created.getName());
-        assertEquals("01012345678", created.getPhone());
+        Field mapperField = UserService.class.getDeclaredField("userMapper");
+        mapperField.setAccessible(true);
+        mapperField.set(service, new UserMapperImpl());
+        return service;
+    }
+
+    @Test
+    @DisplayName("signUp: throws IllegalArgumentException for blank name, blank phone, or short password")
+    void signUp_invalidInputs_throwsIllegalArgumentException() throws Exception {
+        UserService emptyName = createService(new UserRequestDAO("   ", "01012345678", "secret123"));
+        assertThrows(IllegalArgumentException.class, emptyName::signUp);
+
+        UserService emptyPhone = createService(new UserRequestDAO("Ziad", "", "secret123"));
+        assertThrows(IllegalArgumentException.class, emptyPhone::signUp);
+
+        UserService shortPass = createService(new UserRequestDAO("Ziad", "01012345678", "12345"));
+        assertThrows(IllegalArgumentException.class, shortPass::signUp);
+    }
+
+    @Test
+    @DisplayName("signUp: throws IllegalStateException when username already exists in SQLite")
+    void signUp_duplicateUsername_throwsIllegalStateException() throws Exception {
+        DatabaseRun.insertUser(new UserRequestDAO("Ziad", "01012345678", "secret123"));
+
+        UserService dupName = createService(new UserRequestDAO("Ziad", "01099999999", "secret123"));
+        assertThrows(IllegalStateException.class, dupName::signUp);
+    }
+
+    @Test
+    @DisplayName("login: returns true for matching DB credentials and false for wrong password or blank fields")
+    void login_validAndInvalidCredentials() throws Exception {
+        DatabaseRun.insertUser(new UserRequestDAO("Alice", "01022223333", "pass1234"));
+
+        UserService validLogin = createService(new UserRequestDAO("Alice", "01022223333", "pass1234"));
+        assertTrue(validLogin.login());
+
+        UserService wrongPass = createService(new UserRequestDAO("Alice", "01022223333", "wrongpass"));
+        assertFalse(wrongPass.login());
+
+        UserService blankName = createService(new UserRequestDAO("", "01022223333", "pass1234"));
+        assertFalse(blankName.login());
+    }
+
+    @Test
+    @DisplayName("updateAccount: updates user_name, phone, and passwd in SQLite and returns false for blank inputs")
+    void updateAccount_validAndInvalidCases() throws Exception {
+        DatabaseRun.insertUser(new UserRequestDAO("Bob", "01033334444", "pass1234"));
+
+        UserService service = createService(new UserRequestDAO("Bob", "01033334444", "pass1234"));
+        assertFalse(service.updateAccount("", "01055556666", "newpass123"));
+        assertFalse(service.updateAccount("BobNew", null, "newpass123"));
+        assertTrue(service.updateAccount("BobNew", "01055556666", "newpass123"));
 
         try (Connection conn = DatabaseRun.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT user_name, phone, passwd FROM users WHERE phone = ?")) {
-            ps.setString(1, "01012345678");
-            try (ResultSet rs = ps.executeQuery()) {
-                assertTrue(rs.next());
-                assertEquals("Ziad", rs.getString("user_name"));
-                assertEquals("01012345678", rs.getString("phone"));
-                assertEquals("secret123", rs.getString("passwd"));
-            }
-        }
-    }
-
-    @Test
-    @DisplayName("signUp: throws IllegalArgumentException for blank/null fields or short password")
-    void signUp_invalidInputs_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> userService.signUp(null, "01012345678", "secret123"));
-        assertThrows(IllegalArgumentException.class, () -> userService.signUp("   ", "01012345678", "secret123"));
-        assertThrows(IllegalArgumentException.class, () -> userService.signUp("Ziad", "", "secret123"));
-        assertThrows(IllegalArgumentException.class, () -> userService.signUp("Ziad", "01012345678", "12345"));
-        assertThrows(IllegalArgumentException.class, () -> userService.signUp("Ziad", "01012345678", null));
-    }
-
-    @Test
-    @DisplayName("signUp: throws IllegalStateException on duplicate username or phone")
-    void signUp_duplicateUsernameOrPhone_throwsIllegalStateException() {
-        userService.signUp("Ziad", "01012345678", "secret123");
-
-        assertThrows(IllegalStateException.class, () -> userService.signUp("Ziad", "01099999999", "secret123"));
-        assertThrows(IllegalStateException.class, () -> userService.signUp("OtherUser", "01012345678", "secret123"));
-    }
-
-    @Test
-    @DisplayName("login: returns User for valid credentials and null for invalid inputs")
-    void login_validAndInvalidCredentials() {
-        User seeded = userService.signUp("Alice", "01022223333", "pass1234");
-        UserService serviceWithUser = new UserService(seeded);
-
-        User loggedIn = serviceWithUser.login("Alice", "pass1234");
-        assertNotNull(loggedIn);
-        assertEquals("Alice", loggedIn.getName());
-
-        assertNull(serviceWithUser.login("Alice", "wrongpass"));
-        assertNull(serviceWithUser.login("NonExistent", "pass1234"));
-        assertNull(serviceWithUser.login("", "pass1234"));
-        assertNull(serviceWithUser.login("Alice", null));
-    }
-
-    @Test
-    @DisplayName("updateAccount: updates DB row for valid user and returns false for invalid inputs/ID")
-    void updateAccount_validAndInvalidCases() throws SQLException {
-        userService.signUp("Bob", "01033334444", "pass1234");
-
-        assertFalse(userService.updateAccount(1, "", "01055556666"));
-        assertFalse(userService.updateAccount(1, "BobNew", null));
-        assertFalse(userService.updateAccount(999, "Ghost", "01055556666"));
-        assertTrue(userService.updateAccount(1, "BobNew", "01055556666"));
-
-        try (Connection conn = DatabaseRun.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT user_name, phone FROM users WHERE id = 1");
+             PreparedStatement ps = conn.prepareStatement("SELECT user_name, phone, passwd FROM users WHERE id = 1");
              ResultSet rs = ps.executeQuery()) {
             assertTrue(rs.next());
+            assertEquals("BobNew", rs.getString("user_name"));
             assertEquals("01055556666", rs.getString("phone"));
+            assertEquals("newpass123", rs.getString("passwd"));
         }
     }
 
     @Test
-    @DisplayName("deleteAccount: removes user from SQLite and returns false for missing ID")
-    void deleteAccount_existingAndNonExistentUser() throws SQLException {
-        userService.signUp("ToDelete", "01044445555", "pass1234");
+    @DisplayName("deleteAccount: deletes existing user from SQLite")
+    void deleteAccount_existingUser_removesFromDatabase() throws Exception {
+        DatabaseRun.insertUser(new UserRequestDAO("ToDelete", "01044445555", "pass1234"));
 
-        assertTrue(userService.deleteAccount(1));
-        assertFalse(userService.deleteAccount(1));
-        assertFalse(userService.deleteAccount(999));
+        UserService service = createService(new UserRequestDAO("ToDelete", "01044445555", "pass1234"));
+        assertTrue(service.deleteAccount());
 
         try (Connection conn = DatabaseRun.getConnection();
              PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM users");

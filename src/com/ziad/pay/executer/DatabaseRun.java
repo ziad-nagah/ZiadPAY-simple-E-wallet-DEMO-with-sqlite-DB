@@ -8,11 +8,11 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.ziad.pay.DAOs.NotificationDAO;
 import com.ziad.pay.DAOs.request.NotificationRequestDAO;
 import com.ziad.pay.DAOs.request.TransactionRequestDAO;
 import com.ziad.pay.DAOs.request.UserRequestDAO;
 import com.ziad.pay.DAOs.request.WalletRequestDAO;
-import com.ziad.pay.DAOs.risponse.NotificationRisponseDAO;
 import com.ziad.pay.model.Notification;
 import com.ziad.pay.model.Transaction;
 import com.ziad.pay.model.User;
@@ -541,8 +541,8 @@ import com.ziad.pay.model.Wallet;
 	        //-------------------------------------------------
 
 	                // 0 -> id (int), 1 -> user_id (int), 2 -> type (String), 3 -> seen (boolean)
-	                public static List<NotificationRisponseDAO> notificatonfindBy(int fieldIndex, Object value) {
-	                    List<NotificationRisponseDAO> results = new ArrayList<>();
+	                public static List<NotificationDAO> notificatonfindBy(int fieldIndex, Object value) {
+	                    List<NotificationDAO> results = new ArrayList<>();
 	                    if (value == null) {
 	                        return results;
 	                    }
@@ -586,7 +586,7 @@ import com.ziad.pay.model.Wallet;
 
 	                        try (ResultSet rs = pstmt.executeQuery()) {
 	                            while (rs.next()) {
-	                                results.add(new NotificationRisponseDAO(
+	                                results.add(new NotificationDAO(
 	                                    rs.getInt("id"),
 	                                    rs.getString("type"),
 	                                    rs.getInt("user_id"),

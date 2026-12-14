@@ -1,15 +1,15 @@
-package com.ziad.pay.DAOs.risponse;
+package com.ziad.pay.DAOs;
 
-public class UserRisponseDAO {
+public class UserDAO {
     private int id;
     private String name;
     private String phone;
     private String passwd;
 
-    public UserRisponseDAO() {
+    public UserDAO() {
     }
 
-    public UserRisponseDAO(int id, String name, String phone, String passwd) {
+    public UserDAO(int id, String name, String phone, String passwd) {
         this.id = id;
         this.name = name;
         this.phone = phone;
